@@ -66,6 +66,7 @@ final class TurnClient implements AutoCloseable {
                 return packet;
             } catch (Exception ex) {
                 report.invalid++;
+                report.event("Invalid STUN: " + ex.getMessage());
             }
         }
         return null;

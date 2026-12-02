@@ -21,7 +21,7 @@ final class Wire {
     static final int PEER = 0x0012, DATA = 0x0013, REALM = 0x0014, NONCE = 0x0015, RELAY = 0x0016, MAPPED = 0x0020;
     static final int FINGERPRINT = 0x8028, ALTERNATE = 0x8023;
     static final SecureRandom RANDOM = new SecureRandom();
-    private static final Set<Integer> REQUIRED = Set.of(USERNAME, INTEGRITY, ERROR, 0x000A, LIFETIME, PEER, DATA, REALM, NONCE, RELAY, 0x0019, MAPPED);
+    private static final Set<Integer> REQUIRED = Set.of(0x0001, USERNAME, INTEGRITY, ERROR, 0x000A, LIFETIME, PEER, DATA, REALM, NONCE, RELAY, 0x0019, MAPPED);
 
     record Packet(int type, byte[] id, byte[] bytes, Map<Integer, byte[]> attributes, int integrityOffset) {
         byte[] attr(int type) {
