@@ -3,3 +3,5 @@
 /reports/
 .env
 *.log
+
+.idea/
