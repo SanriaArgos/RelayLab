@@ -1,0 +1,5 @@
+/target/
+/dist/
+/reports/
+.env
+*.log

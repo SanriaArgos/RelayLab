@@ -1,0 +1,106 @@
+name: RelayLab
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      experiments:
+        description: Run P1, P2 and P3
+        type: boolean
+        default: false
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and unit tests
+        run: bash build.sh clean verify
+      - name: Set lab credentials
+        run: |
+          echo 'TURN_USER=relaylab' >> "$GITHUB_ENV"
+          secret=$(openssl rand -hex 24)
+          echo "::add-mask::$secret"
+          echo "TURN_PASSWORD=$secret" >> "$GITHUB_ENV"
+      - name: Echo smoke
+        run: |
+          mkdir -p reports
+          docker compose up -d coturn
+          sleep 2
+          bash run.sh --profile=smoke --report=smoke.json
+          python3 check-report.py reports/smoke.json
+      - name: Long profiles
+        if: github.event_name == 'workflow_dispatch' && inputs.experiments
+        run: |
+          for profile in stable churn; do
+            bash run.sh --profile=smoke --report="warmup-$profile.json"
+            for i in 1 2 3; do
+              bash run.sh --profile="$profile" --report="$profile-$i.json"
+              python3 check-report.py "reports/$profile-$i.json"
+            done
+          done
+          bash run.sh --profile=stop --report=stop.json
+          python3 check-report.py reports/stop.json
+      - name: Save server log
+        if: always()
+        run: |
+          mkdir -p reports
+          docker compose logs coturn > reports/coturn.log 2>&1 || true
+          docker compose down || true
+          if [ -n "${TURN_PASSWORD:-}" ] && grep -Fq "$TURN_PASSWORD" reports/coturn.log; then
+            rm reports/coturn.log
+            exit 1
+          fi
+      - name: Package
+        run: bash package.sh
+      - name: Publish archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: relaylab-${{ github.sha }}
+          path: |
+            dist/relaylab-v1.0.zip
+            dist/relaylab-v1.0.zip.sha256
+          retention-days: 30
+      - name: Save test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            reports/
+            target/surefire-reports/
+          retention-days: 30
+  verify-package:
+    needs: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: relaylab-${{ github.sha }}
+          path: downloaded
+      - name: Check downloaded package
+        run: |
+          cd downloaded
+          sha256sum -c relaylab-v1.0.zip.sha256
+          unzip -q relaylab-v1.0.zip
+          cd relaylab
+          export TURN_USER=relaylab
+          export TURN_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$TURN_PASSWORD"
+          trap 'docker compose down' EXIT
+          docker compose up -d coturn
+          sleep 2
+          bash run.sh --help
+          bash run.sh --dry-run
+          bash run.sh --profile=smoke --report=downloaded.json
+          python3 check-report.py reports/downloaded.json
+          if [ "${{ github.event_name }}" = workflow_dispatch ] && [ "${{ inputs.experiments }}" = true ]; then
+            bash run.sh --profile=churn --report=downloaded-churn.json
+            python3 check-report.py reports/downloaded-churn.json
+          fi
+      - name: Save downloaded-package reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: downloaded-package-reports
+          path: downloaded/relaylab/reports/
+          retention-days: 30

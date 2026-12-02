@@ -1,0 +1,37 @@
+services:
+  coturn:
+    image: coturn/coturn:4.6.3
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        exec turnserver --listening-ip=172.30.80.2 --relay-ip=172.30.80.2
+        --listening-port=3478 --min-port=49160 --max-port=49179
+        --no-tcp --no-tcp-relay --no-tls --no-dtls --no-cli
+        --lt-cred-mech --realm=relaylab --total-quota=5 --user-quota=5
+        --max-allocate-lifetime=60 --denied-peer-ip=0.0.0.0-255.255.255.255
+        --allowed-peer-ip=172.30.80.2 --log-file=stdout
+        --user="$${TURN_USER}:$${TURN_PASSWORD}"
+    environment:
+      TURN_USER: ${TURN_USER:?set TURN_USER}
+      TURN_PASSWORD: ${TURN_PASSWORD:?set TURN_PASSWORD}
+    networks:
+      lab:
+        ipv4_address: 172.30.80.2
+  cli:
+    image: eclipse-temurin:17.0.12_7-jre-jammy
+    entrypoint: ["java", "-jar", "/app/relaylab.jar"]
+    environment:
+      TURN_USER: ${TURN_USER:?set TURN_USER}
+      TURN_PASSWORD: ${TURN_PASSWORD:?set TURN_PASSWORD}
+    volumes:
+      - ${PACKAGE_DIR:-./target}:/app:ro
+      - ./reports:/reports
+    networks:
+      lab:
+        ipv4_address: 172.30.80.3
+networks:
+  lab:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.80.0/28
