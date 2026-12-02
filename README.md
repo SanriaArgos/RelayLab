@@ -72,13 +72,3 @@ docker compose down
 ```
 
 Сборка исходников не нужна. Фактическая ссылка на pipeline, tag, digest образов, скачанный архив, SHA-256 и результаты локальных испытаний появятся после успешного CI; сейчас они не подтверждены. Не используйте пакет за пределами изолированного стенда.
-
-Локальные проверки без внешних зависимостей приведены в `verification-local.txt`; они выполнены компилятором Java 21 с `--release 17`, только для `Wire`, `Limits`, `Report`. Это не результат Maven/JUnit или coturn.
-
-Для воспроизведения только этой локальной проверки из исходников:
-
-```sh
-mkdir -p /tmp/relaylab-check
-javac --release 17 -d /tmp/relaylab-check src/main/java/relaylab/Wire.java src/main/java/relaylab/Limits.java src/main/java/relaylab/Report.java verification/LocalCheck.java
-java -cp /tmp/relaylab-check relaylab.LocalCheck
-```

@@ -1,9 +1,0 @@
-Local check: Java 21 compiler, --release 17. Only JDK classes; no network, Maven, ice4j or coturn. Not an integration test.
-PASS header and transaction ID
-PASS integrity round trip
-PASS modified integrity rejected
-PASS IPv4 XOR fixture
-PASS echo counters and byte comparison
-PASS nearest-rank p50/p95
-PASS rate and operation budget
-PASS cancellation
